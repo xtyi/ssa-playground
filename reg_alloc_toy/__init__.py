@@ -20,24 +20,34 @@ from .ir import (
     Value,
     VerifyError,
 )
+from .liveness import (
+    BlockLiveness,
+    EdgeLiveness,
+    Liveness,
+    analyze_liveness,
+)
 
 __all__ = [
     "BlockDefUse",
     "Block",
+    "BlockLiveness",
     "Branch",
     "CFG",
     "CFGEdge",
     "CondBranch",
     "Definition",
     "DefUse",
+    "EdgeLiveness",
     "Function",
     "Instr",
     "IntLiteral",
+    "Liveness",
     "Return",
     "Use",
     "Value",
     "VerifyError",
     "analyze_def_use",
+    "analyze_liveness",
     "block_def_use",
     "build_cfg",
 ]

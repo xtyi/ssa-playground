@@ -62,3 +62,41 @@ def test_cfg_accepts_block_objects_in_lookup_helpers() -> None:
 
     assert cfg.successors_of(entry) == ("exit",)
     assert cfg.predecessors_of(exit_block) == ("entry",)
+
+
+def test_cfg_records_reachability_and_traversal_orders() -> None:
+    cfg = build_cfg(build_sum_function())
+
+    assert cfg.reachable == ("entry", "loop", "body", "exit")
+    assert cfg.unreachable == ()
+    assert cfg.postorder == ("exit", "body", "loop", "entry")
+    assert cfg.reverse_postorder == ("entry", "loop", "body", "exit")
+    assert cfg.is_reachable("body")
+
+
+def test_cfg_reports_unreachable_blocks() -> None:
+    func = Function("with_dead_block")
+    entry = func.block("entry")
+    entry.terminate(Branch("exit"))
+    exit_block = func.block("exit")
+    exit_block.terminate(Return())
+    dead = func.block("dead")
+    dead.terminate(Return())
+
+    cfg = build_cfg(func)
+
+    assert cfg.reachable == ("entry", "exit")
+    assert cfg.unreachable == ("dead",)
+    assert cfg.postorder == ("exit", "entry")
+    assert cfg.reverse_postorder == ("entry", "exit")
+    assert not cfg.is_reachable(dead)
+
+
+def test_empty_cfg_has_empty_traversal_orders() -> None:
+    cfg = build_cfg(Function("empty"))
+
+    assert cfg.entry is None
+    assert cfg.reachable == ()
+    assert cfg.unreachable == ()
+    assert cfg.postorder == ()
+    assert cfg.reverse_postorder == ()

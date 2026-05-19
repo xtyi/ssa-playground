@@ -1,4 +1,4 @@
-"""Definition/use analysis for the toy SSA-like IR."""
+"""SSA-like IR 的定义/使用信息分析。"""
 
 from __future__ import annotations
 
@@ -9,34 +9,57 @@ from .ir import Block, Function, HasUses, Value
 
 @dataclass(frozen=True)
 class Definition:
+    """记录一个 SSA value 的定义位置和定义来源类型"""
+
     value: Value
+
+    # Def 类型, function_param, block_param, instr_result
     kind: str
+
+    # Def 所在的 block 的名称
+    # 对于函数参数的话是 None
     block: str | None
+
+    # Def 在函数, block 参数中的位置, 对于 instr_result, 表示 block 中指令的位置
     index: int
 
 
 @dataclass(frozen=True)
 class Use:
+    """记录一个 SSA value 的一次使用位置"""
+
     value: Value
+
+    # Use 类型, instr, terminator
     kind: str
+
+    # Use 所在 block
     block: str
+
+    # Use 在指令参数中的位置, 对于 terminator 是 -1
     index: int
+
+    # 所在指令的字符串形式
     text: str
 
 
 @dataclass(frozen=True)
 class BlockDefUse:
+    """记录单个基本块内的局部 def/use 摘要"""
+
     block: str
     defs: tuple[Value, ...]
-    uses: tuple[Value, ...]
-    all_uses: tuple[Value, ...]
+    uses: tuple[Value, ...] # 只记录 block 外部定义的 Use
+    all_uses: tuple[Value, ...] # 按顺序记录所有 Use
 
 
 @dataclass(frozen=True)
 class DefUse:
-    definitions: dict[str, Definition]
-    uses: dict[str, tuple[Use, ...]]
-    blocks: dict[str, BlockDefUse]
+    """保存整个函数的 def/use 分析结果"""
+
+    definitions: dict[str, Definition] # value's name -> Definition
+    uses: dict[str, tuple[Use, ...]] # value's name -> Use
+    blocks: dict[str, BlockDefUse] # block's name -> BlockDefUse
 
     def definition_of(self, value: str | Value) -> Definition | None:
         return self.definitions.get(_value_name(value))
@@ -51,6 +74,8 @@ class DefUse:
 
 
 def analyze_def_use(func: Function) -> DefUse:
+    """分析整个函数，生成 SSA 定义表、使用点索引和基本块摘要"""
+
     definitions: dict[str, Definition] = {}
     uses_by_value: dict[str, list[Use]] = {}
     blocks = {
@@ -119,6 +144,8 @@ def analyze_def_use(func: Function) -> DefUse:
 
 
 def block_def_use(block: Block) -> BlockDefUse:
+    """分析单个基本块内的定义和外部使用"""
+
     defs: list[Value] = list(block.params)
     all_uses: list[Value] = []
     local_defs = {value.name for value in block.params}

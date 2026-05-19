@@ -322,3 +322,71 @@ live_out(block) 取决于 successor 的 live_in
 live_in(block) 取决于本 block 的 uses 和 defs
 ```
 
+
+## RPO
+
+RPO: Reverse Post Order
+
+RPO 的作用是给你一个“从入口往出口走”的稳定处理顺序
+
+对 forward data-flow analysis，比如 dominator、可达性传播、常量传播，RPO 往往能让信息更快从前驱流到后继，减少迭代次数
+
+RPO 经常用，是因为它比 DFS 前序更接近 “控制流上的自然执行顺序”，尤其适合 forward data-flow analysis
+
+```python
+# DFS 前序大概是：进入 block 时立刻记录
+reachable.append(block)
+
+# postorder 是：所有 successor 访问完之后才记录
+postorder.append(block)
+
+# RPO 是 postorder 反过来
+reverse_postorder = tuple(reversed(postorder))
+```
+
+区别在于 DFS 前序会过早访问 join block
+
+```
+entry
+ ├── then
+ │    └── merge
+ └── else
+      └── merge
+```
+
+
+如果用 DFS 前序，顺序可能是：
+
+```
+entry, then, merge, else
+```
+
+问题是：merge 被处理时，else 还没处理。可是 merge 的输入通常依赖所有 predecessor：
+
+所以 forward analysis 里，merge 第一次处理时拿到的是不完整信息，后面 else 更新后还得再处理 merge。
+
+而 RPO 通常会得到：
+
+```
+entry, then, else, merge
+```
+
+重点不是 then/else 谁先，而是：merge 会排在两个 predecessor 后面。
+
+这就是 RPO 的价值：对大多数非循环边，RPO 会让 predecessor 出现在 successor 前面。
+
+循环里 RPO 也不是魔法。比如
+
+```
+entry -> loop -> body -> loop
+```
+
+body -> loop 是 back edge，不可能让所有边都满足“前驱在后继之前”。但 RPO 通常会让 loop header 靠前：
+
+```
+entry, loop, body, exit
+```
+
+这正好符合循环分析常见需求：先处理 loop header，再处理 loop body，后续通过迭代吸收 back edge 带来的信息
+
+
